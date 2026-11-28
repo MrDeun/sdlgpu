@@ -24,9 +24,9 @@ void Application::setup() {
   gpu = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, nullptr);
   SDL_ClaimWindowForGPUDevice(gpu, window);
   vertex_shader = LoadShader(gpu, "./shaders/default.vert.spv",
-                             SDL_GPU_SHADERSTAGE_VERTEX, 1, 0);
+                             SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
   frag_shader = LoadShader(gpu, "./shaders/default.frag.spv",
-                           SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
+                           SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
   const auto color_target = SDL_GPUColorTargetDescription{
       .format = SDL_GetGPUSwapchainTextureFormat(gpu, window),
   };
@@ -67,8 +67,7 @@ void Application::render() {
       cmd_buffer, window, &swapchain_texture, &swapchain_texture_width,
       &swapchain_texture_height);
   if (!ok) {
-    spdlog::critical("Failed to acquire GPU Command buffer: {}",
-                     SDL_GetError());
+    spdlog::error("Failed to acquire GPU Command buffer: {}", SDL_GetError());
     std::terminate();
   };
   auto color_target_count = 1;
@@ -85,11 +84,12 @@ void Application::render() {
   SDL_EndGPURenderPass(render_pass);
   ok = SDL_SubmitGPUCommandBuffer(cmd_buffer);
   if (!ok) {
-    spdlog::critical("Failed to submit GPU Command buffer: {}", SDL_GetError());
+    spdlog::error("Failed to submit GPU Command buffer: {}", SDL_GetError());
     std::terminate();
   };
 }
 void Application::shutdown() {
+  SDL_ReleaseGPUGraphicsPipeline(gpu, pipeline);
   SDL_ReleaseGPUShader(gpu, vertex_shader);
   SDL_ReleaseGPUShader(gpu, frag_shader);
   SDL_DestroyGPUDevice(gpu);
