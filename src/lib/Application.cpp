@@ -27,11 +27,11 @@ void Application::setup() {
                              SDL_GPU_SHADERSTAGE_VERTEX, 1, 0);
   frag_shader = LoadShader(gpu, "./shaders/default.frag.spv",
                            SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
-  auto color_target = SDL_GPUColorTargetDescription{
+  const auto color_target = SDL_GPUColorTargetDescription{
       .format = SDL_GetGPUSwapchainTextureFormat(gpu, window),
   };
 
-  auto pipeline_info = SDL_GPUGraphicsPipelineCreateInfo{
+  const auto pipeline_info = SDL_GPUGraphicsPipelineCreateInfo{
       .vertex_shader = vertex_shader,
       .fragment_shader = frag_shader,
       .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
@@ -39,8 +39,7 @@ void Application::setup() {
                       .num_color_targets = 1},
   };
 
-  //   vertex_shader = SDL_CreateGPUShader(SDL_GPUDevice * device,
-  //   const SDL_GPUShaderCreateInfo *createinfo)
+  pipeline = SDL_CreateGPUGraphicsPipeline(gpu, &pipeline_info);
 };
 
 void Application::poll() {
@@ -81,6 +80,8 @@ void Application::render() {
   };
   auto render_pass = SDL_BeginGPURenderPass(cmd_buffer, &color_target,
                                             color_target_count, nullptr);
+  SDL_BindGPUGraphicsPipeline(render_pass, pipeline);
+  SDL_DrawGPUPrimitives(render_pass, 3, 1, 0, 0);
   SDL_EndGPURenderPass(render_pass);
   ok = SDL_SubmitGPUCommandBuffer(cmd_buffer);
   if (!ok) {
